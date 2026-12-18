@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vortex Tunnel</title>
+<style>html,body{margin:0;padding:0;background:#000;height:100%}#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block}#scroll-host{height:560vh}#scroll-hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.55);font:11px sans-serif;text-transform:uppercase;pointer-events:none}.embedded #scroll-host,.embedded #scroll-hint{display:none}</style>
+<script>if(location.search.includes('embedded=1'))document.documentElement.classList.add('embedded')</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.143.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.143.0/examples/jsm/"}}</script>
+</head><body><canvas id="scene"></canvas><div id="scroll-host"></div><div id="scroll-hint">scroll ↓</div>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GammaCorrectionShader } from 'three/addons/shaders/GammaCorrectionShader.js';
+import { CopyShader } from 'three/addons/shaders/CopyShader.js';
+const Lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function hexToVec3(hex){const n=parseInt(hex.slice(1),16);return new THREE.Vector3(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255)}
+const embedded=location.search.includes('embedded=1');
+const renderer=new THREE.WebGL1Renderer({canvas:document.getElementById('scene'),antialias:true});
+renderer.setPixelRatio(embedded ? Math.min(devicePixelRatio,0.7) : devicePixelRatio);renderer.setSize(innerWidth,innerHeight,false);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.VSMShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x000000);scene.fog=new THREE.Fog(0x000000,0,15);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,400);camera.position.set(0,0,20);
+const LAYERS={NONE:0,TORUS_SCENE:1,BLOOM_SCENE:2,ENTIRE_SCENE:3};
+camera.layers.enable(1);camera.layers.enable(2);camera.layers.enable(3);scene.add(camera);
+const uniforms={uTime:{value:0},uAppear:{value:0},uColLow:{value:hexToVec3('#180a3a')},uColHigh:{value:hexToVec3('#2bf0ff')},uOpacity:{value:1.44},uSize:{value:5},uBrightness:{value:0.4},uSwirl:{value:0.39},uScale:{value:0.17},uCursor:{value:new THREE.Vector3()},uRepelRadius:{value:2.4},uRepelStrength:{value:0.8},uActivity:{value:0}};
+const wallMaterial=new THREE.ShaderMaterial({uniforms,vertexShader:"uniform float uTime; uniform float uSize; uniform float uSwirl; uniform float uScale;\nuniform vec3 uColLow; uniform vec3 uColHigh;\nuniform vec3 uCursor; uniform float uRepelRadius; uniform float uRepelStrength; uniform float uActivity;\nvarying float vFade; varying vec3 vColor;\nvec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}\nvec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}\nfloat snoise(vec3 v){\n  const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);\n  vec3 i = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);\n  vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g;\n  vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);\n  vec3 x1 = x0 - i1 + 1.0 * C.xxx; vec3 x2 = x0 - i2 + 2.0 * C.xxx; vec3 x3 = x0 - 1.0 + 3.0 * C.xxx;\n  i = mod(i, 289.0);\n  vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));\n  float n_ = 1.0/7.0; vec3 ns = n_ * D.wyz - D.xzx;\n  vec4 j = p - 49.0 * floor(p * ns.z *ns.z);\n  vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);\n  vec4 x = x_ *ns.x + ns.yyyy; vec4 y = y_ *ns.x + ns.yyyy; vec4 h = 1.0 - abs(x) - abs(y);\n  vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);\n  vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));\n  vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;\n  vec3 p0 = vec3(a0.xy,h.x); vec3 p1 = vec3(a0.zw,h.y); vec3 p2 = vec3(a1.xy,h.z); vec3 p3 = vec3(a1.zw,h.w);\n  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));\n  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;\n  vec4 m = max(0.5 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0); m = m * m;\n  return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));\n}\nvoid main() {\n  vec3 wp = vec3(position.x * 7.0, 0.0, position.z * 25.0);\n  wp.x += position.y * 6.0;\n  float wn = snoise(vec3(wp.x * 0.08, wp.z * 0.08, uTime * 0.15)) * 2.0;\n  wn += snoise(vec3(wp.x * 0.16, wp.z * 0.16, uTime * 0.3)) * 0.8;\n\n  float tunnelR = 12.0;\n  float currentSliceRadius = sqrt(max(0.0, 17.64 - position.z * position.z));\n  float maxSliceWidth = 9.2195 * currentSliceRadius;\n  float normalizedX = wp.x / (maxSliceWidth + 0.001);\n  float tunnelAngle = normalizedX * 3.14159265;\n\n  float jitterAngle = snoise(vec3(position.x * 15.0, position.y * 15.0, uTime * 0.1)) * 0.35;\n  float jitterZ = snoise(vec3(position.y * 15.0, position.z * 15.0, uTime * 0.1)) * 4.0;\n  float ambientSwirl = snoise(vec3(position.x * 5.0, position.y * 5.0, uTime * 0.2)) * 3.0;\n  tunnelAngle += jitterAngle + ambientSwirl * uSwirl;\n\n  float dynamicR = tunnelR - wn;\n  vec3 tunnelPos = vec3(dynamicR * sin(tunnelAngle), -dynamicR * cos(tunnelAngle), wp.z + jitterZ);\n\n  vec3 finalPos = tunnelPos * uScale;\n  vec4 modelPosition = modelMatrix * vec4(finalPos, 1.0);\n  vec3 toP = modelPosition.xyz - uCursor;\n  float cd = length(toP);\n  float fall = smoothstep(uRepelRadius, 0.0, cd);\n  modelPosition.xyz += normalize(toP + vec3(0.0001)) * fall * uRepelStrength * uActivity;\n  vec4 mvPosition = viewMatrix * modelPosition;\n\n  float colMix = smoothstep(-3.0, 3.0, position.y + position.x * 0.5);\n  vColor = mix(uColLow, uColHigh, clamp(colMix, 0.0, 1.0));\n  vFade = 1.0;\n\n  gl_PointSize = uSize * (10.0 / -mvPosition.z);\n  gl_PointSize = max(gl_PointSize, 1.5);\n  gl_Position = projectionMatrix * mvPosition;\n}",fragmentShader:"uniform float uOpacity; uniform float uBrightness; uniform float uAppear;\nvarying float vFade; varying vec3 vColor;\nvoid main() {\n  vec2 xy = gl_PointCoord - 0.5;\n  float ll = length(xy);\n  if (ll > 0.5) discard;\n  float a = smoothstep(0.5, 0.1, ll);\n  gl_FragColor = vec4(vColor * uBrightness, vFade * a * uOpacity * uAppear);\n}",transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const group=new THREE.Group();scene.add(group);
+const points=new THREE.Points(new THREE.SphereGeometry(4.2,embedded?72:200,embedded?180:600),wallMaterial);points.frustumCulled=false;points.layers.set(1);points.layers.enable(3);group.add(points);
+const N=300,positions=new Float32Array(N*3),sizes=new Float32Array(N),seeds=new Float32Array(N);
+for(let i=0;i<N;i++){positions[i*3]=2*Math.random()-1;positions[i*3+1]=2*Math.random()-1;positions[i*3+2]=2*Math.random()-1;sizes[i]=24*(0.4+Math.random());seeds[i]=Math.random()}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('size',new THREE.Float32BufferAttribute(sizes,1));g.setAttribute('seed',new THREE.Float32BufferAttribute(seeds,1));
+const atmoUniforms={uTime:{value:0},uColor:{value:hexToVec3('#8fe6ff')},uRes:{value:new THREE.Vector2(innerWidth*devicePixelRatio,innerHeight*devicePixelRatio)}};
+const atmo=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:atmoUniforms,vertexShader:"attribute float size; attribute float seed; uniform float uTime; uniform vec2 uRes;\nvarying float vA;\nvec3 warp(vec3 p, float t){ float c=0.9,a=1.9,b=0.02,s=0.05; p*=2.;\n  p.x+=c*sin(s*t+a*p.y)+t*b; p.y+=c*cos(s*t+a*p.x); p.y+=c*sin(s*t+a*p.z)+t*b;\n  p.z+=c*cos(s*t+a*p.y); p.z+=c*sin(s*t+a*p.x)+t*b; p.x+=c*cos(s*t+a*p.z);\n  return cos(p+vec3(1,2,4)); }\nvoid main(){\n  vec3 v = position*4.0 + warp(position, uTime)*1.2;\n  vec4 mv = modelViewMatrix * vec4(v, 1.0);\n  float r = length(v); float farF = 1.0 - smoothstep(5.0, 6.5, r); float nearF = smoothstep(0.0, 0.5, -mv.z);\n  vA = farF * nearF;\n  gl_PointSize = size * uRes.y / 900.0 / -mv.z; gl_PointSize = max(gl_PointSize, 1.0);\n  gl_Position = projectionMatrix * mv;\n}",fragmentShader:"uniform vec3 uColor; varying float vA;\nvoid main(){ vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;\n  float tex = smoothstep(0.5, 0.0, l); gl_FragColor = vec4(uColor * tex, tex * vA * 0.6); }",transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+atmo.frustumCulled=false;atmo.layers.set(2);atmo.layers.enable(3);scene.add(atmo);
+const finalPass=new ShaderPass({uniforms:{iTime:{value:0},tDiffuse:{value:null},torusTexture:{value:null},bloomTexture:{value:null},haloTexture:{value:null},uBg:{value:hexToVec3('#0a0524')},uFlameA:{value:hexToVec3('#2bf0ff')},uFlameB:{value:hexToVec3('#7a3cff')},uFlameAmt:{value:0.2}},vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position,1.0);}',fragmentShader:"uniform float iTime; uniform sampler2D tDiffuse; uniform sampler2D bloomTexture; uniform sampler2D torusTexture; uniform sampler2D haloTexture;\nuniform vec3 uBg; uniform vec3 uFlameA; uniform vec3 uFlameB; uniform float uFlameAmt;\nvarying vec2 vUv;\nvec3 warp3d(vec3 pos, float t){ float curv=.8,a=1.9,b=0.7; pos*=2.;\n  pos.x+=curv*sin(t+a*pos.y)+t*b; pos.y+=curv*cos(t+a*pos.x);\n  pos.y+=curv*sin(t+a*pos.z)+t*b; pos.z+=curv*cos(t+a*pos.y);\n  pos.z+=curv*sin(t+a*pos.x)+t*b; pos.x+=curv*cos(t+a*pos.z);\n  return 0.5+0.5*cos(pos.xyz+vec3(1,2,4)); }\nvoid main(){\n  vec2 uv = 2.*vUv - 1.;\n  vec3 w = pow(warp3d(vec3(uv.x, sin(uv.y), uv.y), iTime*1.5), vec3(1.5));\n  vec3 flame = 1.5*uFlameA*w.x; flame*=w.y; flame += uFlameB*w.z;\n  flame *= smoothstep(0.25, 1., abs(uv.y));\n  float md = smoothstep(-0.7, 1., -uv.y*uv.x); flame *= md*md;\n  vec3 bg = uBg * (1.0 - 0.4 * length(uv));\n  vec3 halo = texture2D(haloTexture, vUv).xyz;\n  gl_FragColor = vec4(bg + flame*uFlameAmt + texture2D(bloomTexture, vUv).xyz + texture2D(torusTexture, vUv).xyz + texture2D(tDiffuse, vUv).xyz + halo, 1.);\n}"});
+const renderScene=new RenderPass(scene,camera);
+const torusComposer=new EffectComposer(renderer);torusComposer.renderToScreen=false;torusComposer.addPass(renderScene);torusComposer.addPass(new ShaderPass(GammaCorrectionShader));torusComposer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.22,0.2,0));torusComposer.addPass(new ShaderPass(CopyShader));
+const bloomComposer=new EffectComposer(renderer);bloomComposer.renderToScreen=false;bloomComposer.addPass(renderScene);bloomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.7,0.6,0));bloomComposer.addPass(new ShaderPass(GammaCorrectionShader));
+finalPass.uniforms.bloomTexture.value=bloomComposer.renderTarget1.texture;finalPass.uniforms.torusTexture.value=torusComposer.renderTarget1.texture;
+const finalComposer=new EffectComposer(renderer);finalComposer.addPass(renderScene);finalComposer.addPass(finalPass);
+const mouse=new THREE.Vector2(),mouseTarget=new THREE.Vector2(),_ndc=new THREE.Vector3(),_dir=new THREE.Vector3(),_tgt=new THREE.Vector3();
+const POINTER={active:false,lastMove:0,world:new THREE.Vector3(),activity:0};
+let scrollTarget=0,scrollSmooth=0,scrollCurrent=0,rollPhase=0,t0=performance.now()/1000,appearStart=performance.now(),paused=false,raf=0,lastFrame=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function updatePointerWorld(){
+  _tgt.set(0,0,0);
+  if(POINTER.active){_ndc.set(mouse.x,mouse.y,0.5).unproject(camera);_dir.copy(_ndc).sub(camera.position).normalize();const dn=_dir.z;if(Math.abs(dn)>1e-4){const tt=-camera.position.z/dn;if(tt>0&&Number.isFinite(tt))_tgt.copy(camera.position).addScaledVector(_dir,tt)}}
+  POINTER.world.lerp(_tgt,0.12);const idle=(performance.now()-POINTER.lastMove)/1000;
+  POINTER.activity+=(((POINTER.active&&idle<3)?1:0)-POINTER.activity)*0.06;
+}
+function pointer(x,y){mouseTarget.set(x,y);POINTER.active=true;POINTER.lastMove=performance.now()}
+function scrollUpdate(){const max=document.documentElement.scrollHeight-innerHeight;scrollTarget=clamp(max>0?scrollY/max:0,0,1)}
+addEventListener('mousemove',e=>pointer(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1)));
+addEventListener('mouseout',()=>POINTER.active=false);
+addEventListener('scroll',scrollUpdate,{passive:true});
+function resize(){const w=innerWidth,h=innerHeight,dpr=embedded?Math.min(devicePixelRatio,0.7):devicePixelRatio;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();for(const c of [torusComposer,bloomComposer,finalComposer]){c.setPixelRatio(dpr);c.setSize(w,h)}atmoUniforms.uRes.value.set(w*dpr,h*dpr);if(!embedded)scrollUpdate();if(paused||reduced.matches)renderFrame(true)}
+addEventListener('resize',resize);
+function renderFrame(still=false){
+  const t=performance.now()/1000,dt=Math.min(0.05,t-t0);t0=t;
+  scrollSmooth=Lerp(scrollSmooth,scrollTarget,0.10);scrollCurrent=Lerp(scrollCurrent,scrollSmooth,0.06);
+  mouse.x=Lerp(mouse.x,mouseTarget.x,0.06);mouse.y=Lerp(mouse.y,mouseTarget.y,0.06);
+  uniforms.uTime.value=t;camera.position.set(mouse.x*0.12,mouse.y*0.12,20-scrollCurrent*34);
+  camera.lookAt(mouse.x*0.6,mouse.y*0.6,camera.position.z-12);camera.updateMatrixWorld();updatePointerWorld();
+  uniforms.uSwirl.value=0.39*(1+scrollCurrent*1.5);rollPhase+=still?0:dt*(0.065+scrollCurrent*0.05);group.rotation.z=rollPhase;
+  uniforms.uCursor.value.copy(POINTER.world);uniforms.uActivity.value=POINTER.activity;
+  uniforms.uAppear.value=still?1:clamp(((performance.now()-appearStart)/1000-0.2)/1.4,0,1);
+  atmoUniforms.uTime.value=t*8;atmo.position.copy(camera.position);finalPass.uniforms.iTime.value=t;
+  camera.layers.set(LAYERS.TORUS_SCENE);torusComposer.render();
+  camera.layers.set(LAYERS.BLOOM_SCENE);bloomComposer.render();
+  camera.layers.set(LAYERS.ENTIRE_SCENE);finalComposer.render();
+}
+function loop(now){raf=0;if(paused||reduced.matches||document.hidden)return;if(!embedded||now-lastFrame>=50){renderFrame();lastFrame=now}raf=requestAnimationFrame(loop)}
+function updateMotion(){if(raf)cancelAnimationFrame(raf);raf=0;t0=performance.now()/1000;if(paused||reduced.matches)renderFrame(true);else if(!document.hidden)raf=requestAnimationFrame(loop)}
+addEventListener('message',e=>{if(e.source!==parent||!embedded)return;const m=e.data;if(!m||m.type!=='focus-scene')return;
+  if(typeof m.x==='number'&&typeof m.y==='number')pointer(clamp(m.x,-1,1),clamp(m.y,-1,1));
+  if(m.leave)POINTER.active=false;if(typeof m.scroll==='number')scrollTarget=clamp(m.scroll,0,1);
+  if(typeof m.paused==='boolean'&&m.paused!==paused){paused=m.paused;updateMotion()}
+  else if(paused||reduced.matches)renderFrame(true);
+});
+document.addEventListener('visibilitychange',updateMotion);reduced.addEventListener('change',updateMotion);
+scrollUpdate();updateMotion();if(embedded)parent.postMessage({type:'focus-tunnel-ready'},'*');
+</script></body></html>

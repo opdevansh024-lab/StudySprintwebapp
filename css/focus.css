@@ -1,0 +1,127 @@
+/* Field notes, adapted for the focus studio. */
+.focus-stage {
+  position: relative; isolation: isolate; overflow: hidden; container: focus / inline-size;
+  background: #080808; color: #f2f2f2;
+  --bx-gutter: 30px; --bx-col: 607px; --bx-rule: rgba(255,255,255,.24);
+  --bx-card: rgba(0,0,0,.55); --bx-ink: #f2f2f2; --bx-muted: rgba(242,242,242,.65);
+  font-family: "General Sans", system-ui, sans-serif;
+}
+.focus-backdrop { position: absolute; top: var(--scene-top,0px); left: 0; width: 100%; height: var(--scene-height,100%); isolation: isolate; z-index: 0; pointer-events: none; overflow: hidden; }
+.focus-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0005, transparent 45%, #0002); pointer-events: none; }
+#focus-scene,.tunnel-frame,.fish-poster,.fish-video { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#focus-scene { z-index: -3; }
+.tunnel-frame { border: 0; z-index: -2; visibility: hidden; filter: brightness(.45); }
+.focus-stage[data-scene="tunnel"].tunnel-ready .tunnel-frame { visibility: visible; }
+.fish-poster,.fish-video { object-fit: cover; display: none; }
+.fish-poster { z-index: -2; }
+.fish-video { z-index: -1; }
+.focus-stage[data-scene="fish"] .fish-poster,.focus-stage[data-scene="fish"].video-ready .fish-video { display: block; }
+.focus-stage.poster-failed .fish-poster,.focus-stage.poster-failed .fish-video { display: none; }
+.focus-content { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 680px; padding: var(--bx-gutter); }
+.field-nav,.field-band,.field-bottom,.field-menu,.field-statement,.field-index { display: flex; align-items: flex-start; }
+.field-nav,.field-band,.field-bottom { justify-content: space-between; gap: 40px; flex: none; }
+.field-menu { align-items: center; gap: 48px; }
+.field-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; line-height: 1; white-space: nowrap; }
+.field-brand i,.field-expand i { display: block; flex: none; }
+.field-brand i { width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; }
+.field-expand { display: flex; align-items: center; justify-content: space-between; width: var(--bx-col); height: 72px; padding: 24px; background: #000; color: var(--bx-ink); font-size: 24px; border: 0; cursor: pointer; }
+.field-expand i { width: 8px; height: 8px; background: var(--bx-ink); }
+.field-gap { flex: 340 1 0; min-height: 18px; }
+.field-gap-b { flex-grow: 256; }
+.field-line { height: 1px; flex: none; margin: 0 calc(-1 * var(--bx-gutter)); background: var(--bx-rule); }
+.field-band { margin-top: 31px; }
+.field-label,.field-mission,.field-index { font-size: 28px; line-height: 1.2; }
+.field-label { line-height: 1; }
+.field-mission { width: var(--bx-col); }
+.field-bottom { align-items: stretch; min-height: 252px; }
+.field-clock { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.field-index { gap: 48px; }
+.field-statement { align-items: center; gap: 24px; }
+.field-statement h2 { font-size: 128px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; background: linear-gradient(to left,rgba(255,255,255,.65),#fff); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.focus-stage .timer-display-ring { position: relative; width: 200px; height: 200px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #0005; }
+.focus-stage .timer-svg-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.focus-stage .timer-ring-bg,.focus-stage .timer-ring-progress { fill: none; stroke-width: 4; }
+.focus-stage .timer-ring-bg { stroke: #ffffff40; }
+.focus-stage .timer-ring-progress { stroke: #8fe6ff; stroke-linecap: round; stroke-dasharray: 615.75; transition: stroke-dashoffset 1s linear; }
+.focus-stage .break-mode .timer-ring-progress { stroke: #bda0ff; }
+.focus-stage .timer-ring-content { position: relative; text-align: center; }
+.focus-stage .timer-time { font-size: 46px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.focus-stage .timer-status { margin-top: 8px; font-size: 14px; color: #e1e1e1; }
+.field-card,.focus-details .focus-panel { background: var(--bx-card,rgba(0,0,0,.55)); color: #f2f2f2; }
+.field-card { width: var(--bx-col); flex: none; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; backdrop-filter: blur(14px); }
+.field-card-label { font-size: 20px; letter-spacing: .08em; }
+.field-card label,.focus-details label { font-size: 15px; color: #d6d6d6; }
+.field-card input,.field-card select,.focus-details input:not([type=checkbox]),.focus-details select { min-width: 0; width: 100%; padding: 10px 12px; border: 1px solid #ffffff45; background: #101010; color: #f2f2f2; font: inherit; }
+.focus-stage .timer-presets,.focus-stage .timer-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.focus-stage button,.focus-details button { cursor: pointer; }
+.focus-stage .preset-btn,.focus-stage .timer-controls button,.focus-details .focus-button { border: 1px solid #ffffff45; color: #f2f2f2; background: #0009; padding: 10px 14px; font: inherit; font-size: 16px; }
+.focus-stage .preset-btn.active,.focus-stage .timer-controls .field-primary { background: #f2f2f2; color: #0c0c0c; }
+.focus-stage button:disabled { opacity: .45; cursor: default; }
+.focus-stage button:focus-visible,.focus-details :focus-visible { outline: 2px solid #8fe6ff; outline-offset: 3px; }
+.focus-details { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 12px; color: #f2f2f2; }
+.focus-details .focus-panel { --bx-card: #111; padding: 20px; border: 1px solid #ffffff30; }
+.focus-details h3 { font-size: 20px; margin-bottom: 10px; }
+.focus-details label { display: block; margin: 8px 0; }
+.focus-inline { display: flex; gap: 8px; }
+.focus-details .focus-check { display: flex; gap: 8px; align-items: center; }
+.focus-muted,.focus-history { color: #bdbdbd; font-size: 14px; }
+.focus-summary { grid-column: 1 / -1; }
+.focus-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 16px; }
+.focus-stats > div { background: #ffffff0d; padding: 12px; }
+.focus-stats strong,.focus-stats span { display: block; }
+.focus-stats strong { font-size: 24px; }
+.focus-history { max-height: 240px; overflow: auto; }
+.focus-history-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid #ffffff30; }
+body.ambient-focus #section-timer { position: fixed; inset: 0; z-index: 1000; overflow: auto; background: #080808; width: 100%; }
+body.ambient-focus .focus-content { min-height: max(520px,100svh); }
+body.ambient-focus .focus-details { margin: 0; padding: 12px; }
+@container focus (max-width: 1720px) { .field-statement h2 { font-size: 112px; } }
+@container focus (max-width: 1600px) { .field-statement h2 { font-size: 96px; } }
+@container focus (max-width: 1470px) { .field-statement h2 { font-size: 80px; } }
+@container focus (max-width: 1440px) {
+  .focus-content { --bx-col: 480px; }
+  .field-menu { gap: 28px; }
+  .field-brand,.field-expand { font-size: 22px; }
+  .field-label,.field-mission,.field-index { font-size: 24px; }
+  .field-index { gap: 22px; }
+}
+@container focus (max-width: 1100px) {
+  .focus-content { --bx-col: 380px; }
+  .field-menu { gap: 16px; }
+  .field-brand,.field-expand,.field-label,.field-mission,.field-index { font-size: 20px; }
+  .field-statement h2 { font-size: 76px; }
+  .focus-stage .timer-display-ring { width: 150px; height: 150px; }
+  .focus-stage .timer-time { font-size: 34px; }
+  .field-nav,.field-band,.field-bottom { gap: 16px; }
+}
+@container focus (max-width: 1000px) {
+  .focus-content { --bx-col: 300px; --bx-gutter: 20px; min-height: 600px; }
+  .field-brand,.field-expand,.field-label,.field-mission,.field-index { font-size: 18px; }
+  .field-menu { gap: 12px; }
+  .field-index { gap: 12px; }
+  .field-expand { height: 52px; padding: 14px; }
+  .field-card { padding: 14px; }
+  .field-statement { gap: 10px; }
+}
+@container focus (max-width: 760px) {
+  .focus-content { --bx-gutter: 20px; min-height: 560px; }
+  .field-nav,.field-band,.field-bottom { flex-direction: column; align-items: stretch; gap: 14px; }
+  .field-menu { flex-wrap: wrap; }
+  .field-expand,.field-mission,.field-card { width: 100%; }
+  .field-expand { height: 44px; padding: 12px; font-size: 16px; }
+  .field-band { margin-top: 16px; }
+  .field-gap { min-height: 20px; }
+  .field-bottom { min-height: 0; }
+  .field-clock { gap: 14px; }
+  .field-statement h2 { font-size: 52px; }
+  .field-card { padding: 14px; }
+}
+@media (max-width: 640px) {
+  .focus-details { grid-template-columns: 1fr; }
+  .focus-stage .preset-btn,.focus-stage .timer-controls button { font-size: 14px; padding: 8px 10px; }
+  .field-statement h2 { font-size: 42px; }
+  .focus-stats { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-stage *, .focus-stage *::before, .focus-stage *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

@@ -1,0 +1,115 @@
+/* Shared glass surfaces over the single, full-window Vortex scene. */
+:root, html[data-theme="light"], html[data-theme="dark"] {
+  --bg-app: #080c1b;
+  --bg-surface: rgba(13, 21, 39, .68);
+  --bg-subtle: rgba(30, 43, 70, .66);
+  --bg-hover: rgba(52, 65, 100, .72);
+  --border-color: rgba(185, 206, 255, .19);
+  --text-primary: #f1f5ff;
+  --text-secondary: #d4def1;
+  --text-muted: #acbdd8;
+  --accent: #7775ff;
+  --accent-hover: #8988ff;
+  --accent-soft: rgba(117, 111, 255, .22);
+  --accent-text: #c7c4ff;
+  --success: #50d7ad;
+  --success-soft: rgba(31, 126, 103, .22);
+  --warning: #f4bd65;
+  --warning-soft: rgba(158, 105, 34, .22);
+  --danger: #ff858e;
+  --danger-soft: rgba(165, 53, 75, .22);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, .18);
+}
+html[data-theme="light"] { --bg-surface: rgba(19, 27, 48, .65); }
+html, html[data-theme="dark"] body { background: #080c1b; }
+body { background: transparent !important; color: var(--text-primary); }
+.app-atmosphere {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 65% 42%, #26275b, #0b1630 43%, #080c1b 80%);
+}
+.app-atmosphere iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  opacity: 0; pointer-events: none; filter: brightness(.38);
+}
+.tunnel-ready .app-atmosphere iframe { opacity: 1; }
+.app-atmosphere::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, rgba(5, 10, 25, .45), rgba(5, 10, 25, .13) 55%, rgba(5, 10, 25, .3));
+}
+.app-shell { position: relative; z-index: 1; }
+.sidebar, .topbar, .card, .modal-card, .focus-details .focus-panel,
+.field-card, .field-expand, .plan-item, .timetable-card {
+  background: rgba(13, 21, 39, .66);
+  border: 1px solid rgba(185, 206, 255, .19);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.sidebar { border-width: 0 1px 0 0; background: rgba(10, 17, 33, .76); }
+.topbar { border-width: 0 0 1px; background: rgba(10, 17, 33, .66); }
+.card, .modal-card, .focus-details .focus-panel { border-radius: 16px; }
+.focus-stage {
+  background: rgba(14, 22, 43, .28); border: 1px solid var(--border-color);
+  border-radius: 18px; box-shadow: var(--shadow-sm);
+}
+.field-card, .field-expand { border-radius: 14px; }
+.field-card { background: rgba(8, 15, 32, .68); }
+.field-expand { background: rgba(14, 22, 43, .68); }
+.field-scene-label { color: #bfcdf0; font-size: 14px; }
+.focus-details .focus-panel { background: rgba(13, 21, 39, .68); }
+.focus-details { margin-bottom: 36px; }
+body.ambient-focus #section-timer { background: transparent; }
+body.ambient-focus .focus-stage { border: 0; border-radius: 0; box-shadow: none; }
+.global-motion-toggle {
+  position: fixed; right: 14px; bottom: 12px; z-index: 40;
+  border: 1px solid var(--border-color); border-radius: 999px; padding: 7px 12px;
+  background: rgba(13, 21, 39, .86); color: var(--text-secondary); font-size: 12px; cursor: pointer;
+}
+body.ambient-focus .global-motion-toggle { display: none; }
+.main-content { padding-bottom: 56px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-atmosphere iframe { display: none; }
+}
+/* The fish film belongs to Focus Timer. Other pages retain the tunnel. */
+.focus-fish-layer, .focus-fish-layer img, .focus-fish-layer video, .focus-fish-layer::after {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.focus-fish-layer { z-index: 0; overflow: hidden; background: #082439; }
+.focus-fish-layer img, .focus-fish-layer video { object-fit: cover; }
+.focus-fish-layer video { opacity: 0; }
+.focus-stage.fish-playing .focus-fish-layer video { opacity: 1; }
+.focus-fish-layer::after {
+  content: ""; background: linear-gradient(120deg, rgba(4, 17, 34, .53), rgba(5, 19, 34, .23) 48%, rgba(4, 14, 29, .49));
+}
+.focus-stage .focus-content { z-index: 1; gap: 16px; min-height: 600px; }
+.focus-stage .field-nav, .focus-stage .field-band, .focus-stage .field-clock, .focus-stage .field-card {
+  background: rgba(10, 25, 43, .42); border: 1px solid rgba(201, 232, 255, .25);
+  border-radius: 18px; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+}
+.focus-stage .field-nav { padding: 12px; align-items: center; flex-wrap: wrap; gap: 10px; }
+.focus-stage .field-menu { flex-wrap: wrap; gap: 14px; }
+.focus-stage .field-expand { width: auto; height: auto; padding: 10px 14px; font-size: 14px; gap: 12px; }
+.focus-stage .field-gap { display: none; }
+.focus-stage .field-line { display: none; }
+.focus-stage .field-band { margin: 0; padding: 16px; align-items: center; gap: 12px; flex-wrap: wrap; }
+.focus-stage .field-label { font-size: 14px; letter-spacing: .14em; color: #bceaff; }
+.focus-stage .field-mission { width: auto; font-size: 16px; }
+.focus-stage .field-bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 14px; flex: 1; }
+.focus-stage .field-clock { align-items: center; justify-content: center; padding: 18px; gap: 14px; }
+.focus-stage .field-index { font-size: 14px; color: #d0edff; }
+.focus-stage .field-statement { align-items: center; justify-content: center; }
+.focus-stage .timer-display-ring { width: 244px; height: 244px; background: rgba(5, 25, 43, .46); }
+.focus-stage .timer-ring-content { display: flex; flex-direction: column; align-items: center; }
+.focus-stage .timer-ring-content h2 { font-size: 54px; line-height: 1; font-weight: 500; color: #fff; background: none; }
+.focus-stage .timer-status { font-size: 14px; }
+.focus-stage .field-card { width: auto; padding: 18px; justify-content: center; gap: 12px; }
+.focus-stage .field-card-label { font-size: 15px; }
+.focus-stage .timer-controls { gap: 6px; }
+.focus-stage .timer-controls button, .focus-stage .preset-btn { border-radius: 10px; background: rgba(12, 26, 46, .62); }
+.focus-stage .timer-controls .field-primary, .focus-stage .preset-btn.active { background: #a9dfff; color: #10243a; }
+@container focus (max-width: 650px) {
+  .focus-stage .field-bottom { grid-template-columns: 1fr; }
+  .focus-stage .field-nav, .focus-stage .field-band { align-items: flex-start; }
+  .focus-stage .timer-display-ring { width: 210px; height: 210px; }
+  .focus-stage .timer-ring-content h2 { font-size: 46px; }
+}
