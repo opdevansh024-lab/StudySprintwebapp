@@ -1,5 +1,15 @@
 # StudySprint – Smart Study Planner
 
+## 🎥 Buildathon Demo Video
+
+**IMPORTANT: The correct demo video for this submission:**
+
+[▶ WATCH THE PROJECT DEMO](https://drive.google.com/drive/folders/1smDDqKPYQK5qj8YLJGSgOsa1jnzmbo-9?usp=sharing)
+
+*Note: The demo link provided in the original buildathon submission was incorrect. Please use the corrected link above.*
+
+---
+
 ## Focus Studio upgrade
 
 Open **Focus Timer** from the sidebar. Choose Focus, Short break or Long break, then start the countdown. Pause, resume, reset and skip are available on the studio overlay. Custom durations, auto-logging, notifications, background motion and focus history are available below the scene. The dashboard and other pages use the Vortex Tunnel. Focus Timer uses the supplied Skylight Fish Swarm video behind its glass controls. The tunnel pauses during Focus Timer to reduce GPU load.
